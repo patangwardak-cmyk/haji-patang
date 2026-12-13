@@ -7,6 +7,10 @@ import android.view.*;
 import android.widget.*;
 import android.content.*;
 import java.util.*;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+import java.security.SecureRandom;
+import java.security.MessageDigest;
 
 public class MainActivity extends Activity {
     LinearLayout layout;
@@ -31,6 +35,67 @@ public class MainActivity extends Activity {
     void show(String s) {
         new AlertDialog.Builder(this).setMessage(s)
         .setPositiveButton("سمه ده",null).show();
+    }
+
+
+    String pinHash(String pin, byte[] salt) throws Exception {
+        PBEKeySpec spec = new PBEKeySpec(pin.toCharArray(), salt, 60000, 256);
+        byte[] result = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
+                .generateSecret(spec).getEncoded();
+        spec.clearPassword();
+        return android.util.Base64.encodeToString(result, android.util.Base64.NO_WRAP);
+    }
+
+    void savePin(String pin) {
+        try {
+            byte[] salt = new byte[16];
+            new SecureRandom().nextBytes(salt);
+            String hash = pinHash(pin, salt);
+            getPreferences(0).edit()
+                .putString("pin_salt", android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP))
+                .putString("pin_hash", hash).apply();
+            show("PIN په بریالیتوب جوړ شو. 🛡️");
+        } catch (Exception e) {
+            show("د PIN جوړولو پر مهال ستونزه رامنځته شوه.");
+        }
+    }
+
+
+    void requestUnlock() {
+        String saved = getPreferences(0).getString("pin_hash", "");
+        String saltText = getPreferences(0).getString("pin_salt", "");
+        if (saved.isEmpty() || saltText.isEmpty()) return;
+
+        EditText input = new EditText(this);
+        input.setHint("خپل PIN ولیکه");
+        input.setInputType(2);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("🔐 د حاجي پتنګ ساتنه")
+            .setMessage("د اپ خلاصولو لپاره PIN ولیکه.")
+            .setView(input)
+            .setCancelable(false)
+            .setPositiveButton("خلاصول", null)
+            .setNegativeButton("وتل", (d,w) -> finish())
+            .create();
+
+        dialog.setOnShowListener(v -> dialog.getButton(-1).setOnClickListener(view -> {
+            try {
+                byte[] salt = android.util.Base64.decode(saltText, android.util.Base64.NO_WRAP);
+                byte[] expected = android.util.Base64.decode(saved, android.util.Base64.NO_WRAP);
+                byte[] actual = android.util.Base64.decode(
+                    pinHash(input.getText().toString(), salt), android.util.Base64.NO_WRAP);
+                if (MessageDigest.isEqual(expected, actual)) {
+                    dialog.dismiss();
+                } else {
+                    input.setText("");
+                    input.setError("PIN ناسم دی");
+                }
+            } catch (Exception e) {
+                input.setError("تایید ممکن نه شو");
+            }
+        }));
+        dialog.show();
     }
 
     @Override public void onCreate(Bundle b) {
@@ -64,7 +129,27 @@ public class MainActivity extends Activity {
         layout.addView(official);
         layout.addView(channel);
 
-        pin.setOnClickListener(v->show("د PIN ساتنه به په راتلونکي پړاو کې بشپړه شي."));
+        pin.setOnClickListener(v->{
+            EditText first=new EditText(this);
+            first.setHint("نوی PIN (۴ تر ۸ عددونه)");
+            first.setInputType(2);
+            EditText confirm=new EditText(this);
+            confirm.setHint("PIN بیا ولیکه");
+            confirm.setInputType(2);
+            LinearLayout box=new LinearLayout(this);
+            box.setOrientation(1);
+            box.setPadding(24,8,24,8);
+            box.addView(first);
+            box.addView(confirm);
+            new AlertDialog.Builder(this).setTitle("🔐 د PIN جوړول")
+            .setView(box).setPositiveButton("ثبتول",(d,w)->{
+                String a=first.getText().toString();
+                String c=confirm.getText().toString();
+                if(!a.matches("[0-9]{4,8}")) show("PIN باید له ۴ تر ۸ عددونو وي.");
+                else if(!a.equals(c)) show("دواړه PINونه سره برابر نه دي.");
+                else savePin(a);
+            }).setNegativeButton("لغوه",null).show();
+        });
 
         country.setOnClickListener(v->{
             EditText input=new EditText(this);
@@ -122,5 +207,6 @@ public class MainActivity extends Activity {
         layout.addView(text("جوړوونکی: مجتبي امینی",14,Color.LTGRAY));
         scroll.addView(layout);
         setContentView(scroll);
+        requestUnlock();
     }
 }
