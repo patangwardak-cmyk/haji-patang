@@ -183,15 +183,23 @@ public class MainActivity extends Activity {
                 String r=reason.getText().toString().trim();
                 if(n.isEmpty()||r.isEmpty()) show("ټول معلومات ولیکه.");
                 else {
-                    getPreferences(0).edit().putString("report",
-                    n+" | "+r+" | "+new Date().toString()).apply();
-                    show("راپور په دې موبایل کې ثبت شو. WhatsApp ته نه دی لېږل شوی.");
+                    SharedPreferences prefs = getPreferences(0);
+                    String oldReports = prefs.getString("reports", "");
+                    if (oldReports.isEmpty()) {
+                        oldReports = prefs.getString("report", "");
+                    }
+                    String entry = n+" | "+r+" | "+new Date().toString();
+                    String allReports = oldReports.isEmpty() ? entry : oldReports+"\n\n"+entry;
+                    prefs.edit().putString("reports", allReports).remove("report").apply();
+                    show("راپور په بریالیتوب ثبت شو. ټول پخواني راپورونه هم خوندي دي. WhatsApp ته نه دی لېږل شوی.");
                 }
             }).setNegativeButton("لغوه",null).show();
         });
 
         records.setOnClickListener(v->{
-            String r=getPreferences(0).getString("report","");
+            SharedPreferences prefs = getPreferences(0);
+            String r = prefs.getString("reports", "");
+            if (r.isEmpty()) r = prefs.getString("report", "");
             show(r.isEmpty()?"تر اوسه راپور نشته.":r);
         });
 
