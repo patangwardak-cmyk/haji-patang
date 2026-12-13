@@ -155,7 +155,8 @@ public class MainActivity extends Activity {
         Button country=button("🌍 د نمبر هېواد پېژندل");
         Button report=button("📝 د ځورونې راپور ثبتول");
         Button records=button("📋 ثبت شوي راپورونه");
-        Button official=button("🛡️ رسمي شکایت لارښوونې");
+        Button official=button("🛡️ شرکت ته رسمي شکایت");
+        Button otherNumber=button("📱 بل نمبر په WhatsApp کې خلاصول");
         Button channel=button("📢 زموږ چینل");
 
         layout.addView(pin);
@@ -163,6 +164,7 @@ public class MainActivity extends Activity {
         layout.addView(report);
         layout.addView(records);
         layout.addView(official);
+        layout.addView(otherNumber);
         layout.addView(channel);
 
         pin.setOnClickListener(v->{
@@ -237,8 +239,28 @@ public class MainActivity extends Activity {
             show(r.isEmpty()?"تر اوسه راپور نشته.":r);
         });
 
-        official.setOnClickListener(v->show(
-        "۱. د اړوند کس چټ خلاص کړه.\n۲. د پروفایل معلومات وګوره.\n۳. Report وټاکه.\n۴. یوازې رښتینی شکایت ثبت کړه.\n\nدا اپ په خپله راپور نه لېږي او حساب نه بندوي."));
+        official.setOnClickListener(v->{
+            Intent i=new Intent(Intent.ACTION_VIEW,
+            android.net.Uri.parse("https://www.whatsapp.com/contact/?subject=messenger"));
+            startActivity(i);
+        });
+
+        otherNumber.setOnClickListener(v->{
+            EditText input=new EditText(this);
+            input.setHint("د هېواد کوډ سره نمبر، لکه 937XXXXXXXX");
+            input.setInputType(3);
+            new AlertDialog.Builder(this).setTitle("بل نمبر خلاصول")
+            .setView(input).setPositiveButton("WhatsApp خلاص کړه",(d,w)->{
+                String n=input.getText().toString().replaceAll("[^0-9]","");
+                if(n.length()<8 || n.length()>15 || n.startsWith("0")){
+                    show("سم نړیوال نمبر ولیکه، د هېواد کوډ هم ورسره شامل کړه.");
+                    return;
+                }
+                Intent i=new Intent(Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://wa.me/"+n));
+                startActivity(i);
+            }).setNegativeButton("لغوه",null).show();
+        });
 
         channel.setOnClickListener(v->{
             Intent i=new Intent(Intent.ACTION_VIEW,
