@@ -61,6 +61,42 @@ public class MainActivity extends Activity {
     }
 
 
+    void showPinForm() {
+        EditText first=new EditText(this);
+        first.setHint("نوی PIN (۴ تر ۸ عددونه)");
+        first.setInputType(2);
+        EditText confirm=new EditText(this);
+        confirm.setHint("PIN بیا ولیکه");
+        confirm.setInputType(2);
+        LinearLayout box=new LinearLayout(this);
+        box.setOrientation(1);
+        box.setPadding(24,8,24,8);
+        box.addView(first);
+        box.addView(confirm);
+        new AlertDialog.Builder(this).setTitle("🔐 د PIN جوړول")
+        .setView(box).setPositiveButton("ثبتول",(d,w)->{
+            String a=first.getText().toString();
+            String c=confirm.getText().toString();
+            if(!a.matches("[0-9]{4,8}")) show("PIN باید له ۴ تر ۸ عددونو وي.");
+            else if(!a.equals(c)) show("دواړه PINونه سره برابر نه دي.");
+            else savePin(a);
+        }).setNegativeButton("لغوه",null).show();
+    }
+
+    boolean verifyPin(String pin) {
+        try {
+            String saved = getPreferences(0).getString("pin_hash", "");
+            String saltText = getPreferences(0).getString("pin_salt", "");
+            if (saved.isEmpty() || saltText.isEmpty()) return false;
+            byte[] salt = android.util.Base64.decode(saltText, android.util.Base64.NO_WRAP);
+            byte[] expected = android.util.Base64.decode(saved, android.util.Base64.NO_WRAP);
+            byte[] actual = android.util.Base64.decode(pinHash(pin, salt), android.util.Base64.NO_WRAP);
+            return MessageDigest.isEqual(expected, actual);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     void requestUnlock() {
         String saved = getPreferences(0).getString("pin_hash", "");
         String saltText = getPreferences(0).getString("pin_salt", "");
@@ -130,25 +166,23 @@ public class MainActivity extends Activity {
         layout.addView(channel);
 
         pin.setOnClickListener(v->{
-            EditText first=new EditText(this);
-            first.setHint("نوی PIN (۴ تر ۸ عددونه)");
-            first.setInputType(2);
-            EditText confirm=new EditText(this);
-            confirm.setHint("PIN بیا ولیکه");
-            confirm.setInputType(2);
-            LinearLayout box=new LinearLayout(this);
-            box.setOrientation(1);
-            box.setPadding(24,8,24,8);
-            box.addView(first);
-            box.addView(confirm);
-            new AlertDialog.Builder(this).setTitle("🔐 د PIN جوړول")
-            .setView(box).setPositiveButton("ثبتول",(d,w)->{
-                String a=first.getText().toString();
-                String c=confirm.getText().toString();
-                if(!a.matches("[0-9]{4,8}")) show("PIN باید له ۴ تر ۸ عددونو وي.");
-                else if(!a.equals(c)) show("دواړه PINونه سره برابر نه دي.");
-                else savePin(a);
-            }).setNegativeButton("لغوه",null).show();
+            String saved = getPreferences(0).getString("pin_hash", "");
+            if (!saved.isEmpty()) {
+                EditText oldPin = new EditText(this);
+                oldPin.setHint("اوسنی PIN ولیکه");
+                oldPin.setInputType(2);
+                new AlertDialog.Builder(this).setTitle("🔐 د اوسني PIN تایید")
+                .setView(oldPin)
+                .setPositiveButton("تایید",(d,w)->{
+                    if (verifyPin(oldPin.getText().toString())) {
+                        showPinForm();
+                    } else {
+                        show("اوسنی PIN ناسم دی. PIN بدل نه شو.");
+                    }
+                }).setNegativeButton("لغوه",null).show();
+            } else {
+                showPinForm();
+            }
         });
 
         country.setOnClickListener(v->{
