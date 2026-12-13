@@ -157,6 +157,7 @@ public class MainActivity extends Activity {
         Button records=button("📋 ثبت شوي راپورونه");
         Button official=button("🛡️ شرکت ته رسمي شکایت");
         Button otherNumber=button("📱 بل نمبر په WhatsApp کې خلاصول");
+        Button unban=button("🔓 زما بند شوی WhatsApp حساب خلاص کړئ");
         Button channel=button("📢 زموږ چینل");
 
         layout.addView(pin);
@@ -165,6 +166,7 @@ public class MainActivity extends Activity {
         layout.addView(records);
         layout.addView(official);
         layout.addView(otherNumber);
+        layout.addView(unban);
         layout.addView(channel);
 
         pin.setOnClickListener(v->{
@@ -259,6 +261,35 @@ public class MainActivity extends Activity {
                 Intent i=new Intent(Intent.ACTION_VIEW,
                 android.net.Uri.parse("https://wa.me/"+n));
                 startActivity(i);
+            }).setNegativeButton("لغوه",null).show();
+        });
+
+        unban.setOnClickListener(v->{
+            EditText input=new EditText(this);
+            input.setHint("نړیوال نمبر، لکه 937XXXXXXXX");
+            input.setInputType(3);
+            new AlertDialog.Builder(this).setTitle("د بند شوي حساب بیاکتنه")
+            .setMessage("خپل بند شوی WhatsApp نمبر ولیکه.")
+            .setView(input).setPositiveButton("اعتراض چمتو کړه",(d,w)->{
+                String n=input.getText().toString().replaceAll("[^0-9]","");
+                if(n.length()<8 || n.length()>15 || n.startsWith("0")){
+                    show("سم نړیوال نمبر ولیکه، د هېواد کوډ هم ورسره شامل کړه.");
+                    return;
+                }
+                String message="Dear WhatsApp Support Team,\\n\\n"+
+                "My WhatsApp account associated with +"+n+
+                " has been blocked. I kindly request a review of this decision. "+
+                "If this block was made by mistake, please restore my account. "+
+                "I will follow WhatsApp's Terms of Service.\\n\\n"+
+                "Thank you.";
+                Intent i=new Intent(Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://www.whatsapp.com/contact/?subject=messenger"));
+                i.putExtra(Intent.EXTRA_TEXT,message);
+                try {
+                    startActivity(i);
+                } catch (Exception e) {
+                    show("د WhatsApp رسمي ملاتړ پاڼه نه شوه پرانیستل کېدای.");
+                }
             }).setNegativeButton("لغوه",null).show();
         });
 
